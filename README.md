@@ -25,3 +25,4 @@ Your inputs are saved in your own browser (localStorage) only. Nothing is upload
 ## Change log
 
 - v1.0: First version, moved from a Claude artifact to GitHub.
+- v1.1: Security deposits (refundable vs. not returned, upfront cash line). Font changed to Calibri with Carlito fallback.
