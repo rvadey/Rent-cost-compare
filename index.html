@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lease Cost Compare</title>
+<meta name="description" content="Compare the total 12-month cost of apartment offers against your current lease, including free months, overlap rent and move-in costs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --sunk:#e9edeb; --line:#d4dbd8;
+  --fg:#17211d; --muted:#5b6964; --accent:#1f6f5c; --accent-soft:#dcefe8;
+  --good:#1f7a4d; --bad:#b4442c; --input:#fbfcfb;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --r:10px; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1513; --surface:#17201d; --sunk:#111916; --line:#2a3632;
+  --fg:#e3ebe7; --muted:#93a39d; --accent:#5cc4a3; --accent-soft:#1b3a31;
+  --good:#5ccf93; --bad:#ef8a70; --input:#121a17; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--sans);margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:1.6rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.92rem}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px;font-weight:600}
+.num,input[type=number],.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 12px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.btn-ghost{background:transparent}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.current{background:var(--sunk);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.current .total{font-family:var(--mono);font-size:1.25rem;font-weight:600}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card-head{display:flex;gap:8px;align-items:center}
+.card-head input{font-weight:600;font-size:1.02rem;font-family:var(--sans)}
+.card-head button{flex:none;padding:6px 10px;color:var(--muted)}
+.tag{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:99px;flex:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:.78rem;color:var(--muted)}
+.field small{font-size:.72rem;color:var(--muted)}
+input,select{width:100%;font:inherit;color:var(--fg);background:var(--input);border:1px solid var(--line);border-radius:7px;padding:8px 9px;min-width:0}
+input[type=date]{font-family:var(--mono);font-size:.9rem}
+.money{position:relative}
+.money::before{content:"$";position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-family:var(--mono);pointer-events:none}
+.money input{padding-left:20px}
+details{border-top:1px dashed var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:.85rem;color:var(--muted);font-weight:500}
+details[open] summary{margin-bottom:10px}
+.mini{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;padding-top:10px;border-top:1px solid var(--line)}
+.mini b{font-family:var(--mono)}
+.chip{display:inline-block;font-size:.75rem;font-family:var(--mono);padding:1px 7px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+.chip.warn{color:var(--bad)}
+.results{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:16px}
+.verdict{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.verdict .big{font-size:1.35rem;font-weight:700;text-wrap:balance}
+.verdict .save{font-family:var(--mono);color:var(--good);font-weight:600}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:10px;align-items:center;font-size:.88rem}
+.bar .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:14px;background:var(--sunk);border-radius:4px;position:relative;overflow:hidden}
+.fill{height:100%;background:var(--muted);opacity:.55;border-radius:4px}
+.bar.win .fill{background:var(--accent);opacity:1}
+.bar.base .fill{background:repeating-linear-gradient(45deg,var(--line) 0 5px,transparent 5px 10px);opacity:1}
+.bar .val{font-family:var(--mono);font-weight:600;text-align:right;min-width:88px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:520px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--sunk)}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td:first-child{font-family:var(--sans);color:var(--muted)}
+tr.tot td{font-weight:700;color:var(--fg);background:var(--accent-soft)}
+tr.tot td:first-child{color:var(--fg)}
+.neg{color:var(--good)} .pos{color:var(--bad)}
+.notes{font-size:.8rem;color:var(--muted);margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+@media (max-width:440px){.bar{grid-template-columns:1fr auto}.bar .track{grid-column:1/-1;order:3}}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Lease Cost Compare</h1>
+      <p class="sub">Total 12-month cost of each offer, including free months, overlap rent and move-in costs.</p>
+    </div>
+    <div class="row-actions">
+      <button id="add" class="btn-primary" type="button">+ Add option</button>
+      <button id="reset" class="btn-ghost" type="button">Reset to example</button>
+    </div>
+  </header>
+
+  <section aria-labelledby="cur-h">
+    <h2 id="cur-h">Your current lease</h2>
+    <div class="current">
+      <div class="field"><label for="c-base">Base rent / mo</label><div class="money"><input id="c-base" type="number" inputmode="decimal" step="1"></div></div>
+      <div class="field"><label for="c-util">Utilities / mo</label><div class="money"><input id="c-util" type="number" inputmode="decimal" step="1"></div></div>
+      <div class="field"><label for="c-end">Current lease ends</label><input id="c-end" type="date"></div>
+      <div class="field"><label>12 months at today's rate</label><div class="total" id="c-total">—</div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="opt-h">
+    <h2 id="opt-h">Offers</h2>
+    <div class="options" id="options"></div>
+  </section>
+
+  <section class="results" aria-labelledby="res-h">
+    <h2 id="res-h" style="margin:0">Result</h2>
+    <div class="verdict" id="verdict"></div>
+    <div class="bars" id="bars"></div>
+    <div class="tablewrap"><table id="table"></table></div>
+    <ul class="notes">
+      <li>Free months come off base rent only. Utilities are still paid.</li>
+      <li>Overlap days are days between the new lease start and your current lease end, when you pay rent at both places. Prorated rent uses the actual days in the start month unless you enter the landlord's quote.</li>
+      <li>Not counted: security deposits, rent increase after the lease term, renter's insurance.</li>
+      <li>Your inputs are saved in this browser only. Nothing is sent anywhere.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function(){
+  const KEY = "lease-compare-v1";
+  const OFFERS = [["0","No offer"],["0.5","½ month free"],["1","1 month free"],["1.5","1½ months free"],["2","2 months free"],["2.5","2½ months free"],["3","3 months free"],["custom","Custom…"]];
+  // Generic example data (no real addresses or rents)
+  const example = () => ({
+    current:{base:1500, util:150, end:"2026-12-31"},
+    options:[
+      {name:"Renew current", base:1650, util:175, fees:0, term:12, offer:"1", custom:0, start:"2027-01-01", override:"", gapDay:0, moving:0, app:0, other:0},
+      {name:"New apartment", base:1550, util:175, fees:0, term:12, offer:"2", custom:0, start:"2026-12-20", override:"", gapDay:0, moving:500, app:100, other:0}
+    ]
+  });
+  let state;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || example(); } catch(e){ state = example(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
+
+  const $ = id => document.getElementById(id);
+  const n = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+  const usd = (v, d=0) => (v<0?"−":"") + "$" + Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const parseD = s => { if(!s) return null; const [y,m,d] = s.split("-").map(Number); return Date.UTC(y,m-1,d); };
+  const DAY = 86400000;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  function calc(o){
+    const monthly = n(o.base)+n(o.util)+n(o.fees);
+    const term = Math.max(0, n(o.term));
+    const freeMonths = o.offer==="custom" ? n(o.custom) : n(o.offer);
+    const gross = monthly*term;
+    const free = -freeMonths*n(o.base);
+    const s = parseD(o.start), e = parseD(state.current.end);
+    let overlap=0, gap=0;
+    if(s!==null && e!==null){ overlap = Math.max(0,Math.round((e-s)/DAY)); gap = Math.max(0,Math.round((s-e)/DAY)-1); }
+    let prorate = 0, daysInMonth = 30;
+    if(s!==null){ const d=new Date(s); daysInMonth = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0)).getUTCDate(); }
+    if(overlap>0) prorate = o.override!=="" && o.override!=null ? n(o.override) : monthly/daysInMonth*overlap;
+    const gapCost = gap*n(o.gapDay);
+    const oneTime = n(o.moving)+n(o.app)+n(o.other);
+    const total = gross+free+prorate+gapCost+oneTime;
+    return {monthly, term, freeMonths, gross, free, overlap, gap, prorate, gapCost, moving:n(o.moving), app:n(o.app), other:n(o.other), total, eff: term? total/term : 0};
+  }
+  const baseline = () => (n(state.current.base)+n(state.current.util))*12;
+
+  function moneyField(i,key,label,hint){
+    return `<div class="field"><label for="o${i}-${key}">${label}</label><div class="money"><input id="o${i}-${key}" data-i="${i}" data-k="${key}" type="number" inputmode="decimal" step="1" value="${esc(state.options[i][key])}"${key==="override"?' placeholder="auto"':''}></div>${hint?`<small>${hint}</small>`:""}</div>`;
+  }
+
+  function renderOptions(){
+    $("options").innerHTML = state.options.map((o,i)=>`
+      <article class="card">
+        <div class="card-head">
+          <span class="tag">${String.fromCharCode(65+i)}</span>
+          <input id="o${i}-name" data-i="${i}" data-k="name" value="${esc(o.name)}" aria-label="Option name">
+          ${state.options.length>1?`<button type="button" data-del="${i}" aria-label="Remove ${esc(o.name)}">✕</button>`:""}
+        </div>
+        <div class="grid2">
+          ${moneyField(i,"base","Base rent / mo")}
+          ${moneyField(i,"util","Utilities / mo")}
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="o${i}-offer">Offer</label>
+            <select id="o${i}-offer" data-i="${i}" data-k="offer">${OFFERS.map(([v,l])=>`<option value="${v}"${o.offer===v?" selected":""}>${l}</option>`).join("")}</select></div>
+          <div class="field"><label for="o${i}-term">Lease term (months)</label><input id="o${i}-term" data-i="${i}" data-k="term" type="number" inputmode="numeric" value="${esc(o.term)}"></div>
+        </div>
+        <div class="field" ${o.offer==="custom"?"":"hidden"}><label for="o${i}-custom">Custom months free</label><input id="o${i}-custom" data-i="${i}" data-k="custom" type="number" inputmode="decimal" step="0.25" value="${esc(o.custom)}"></div>
+        <div class="grid2">
+          <div class="field"><label for="o${i}-start">New lease starts</label><input id="o${i}-start" data-i="${i}" data-k="start" type="date" value="${esc(o.start)}"></div>
+          ${moneyField(i,"override","Prorated rent quote","Blank = auto-calc")}
+        </div>
+        <details>
+          <summary>Move-in & other costs</summary>
+          <div class="grid2">
+            ${moneyField(i,"moving","Moving cost")}
+            ${moneyField(i,"app","Application fee")}
+            ${moneyField(i,"other","Admin / other one-time")}
+            ${moneyField(i,"fees","Other monthly fees","Parking, trash, pet")}
+            ${moneyField(i,"gapDay","Cost per gap day","Hotel or holdover")}
+          </div>
+        </details>
+        <div class="mini" id="mini${i}"></div>
+      </article>`).join("");
+  }
+
+  function renderResults(){
+    const base = baseline();
+    $("c-total").textContent = usd(base);
+    const rows = state.options.map((o,i)=>({o,i,r:calc(o)}));
+    rows.forEach(({i,r})=>{
+      const chips = [];
+      if(r.overlap) chips.push(`<span class="chip warn">${r.overlap} overlap day${r.overlap>1?"s":""}</span>`);
+      if(r.gap) chips.push(`<span class="chip warn">${r.gap} gap day${r.gap>1?"s":""}</span>`);
+      if(!r.overlap && !r.gap) chips.push(`<span class="chip">No overlap</span>`);
+      const el = $("mini"+i); if(el) el.innerHTML = `<span>${chips.join(" ")}</span><span>Total <b>${usd(r.total)}</b></span>`;
+    });
+    const sorted = [...rows].sort((a,b)=>a.r.total-b.r.total);
+    const best = sorted[0], next = sorted[1];
+    let v = `<span class="big">${esc(best.o.name)} is the cheapest</span>`;
+    if(next){ const d = next.r.total-best.r.total;
+      v = d<0.5 ? `<span class="big">${esc(best.o.name)} and ${esc(next.o.name)} cost the same</span>`
+        : v + `<span class="save">saves ${usd(d)} over ${esc(next.o.name)} · ${usd(d/Math.max(1,best.r.term))}/mo</span>`; }
+    $("verdict").innerHTML = v;
+
+    const max = Math.max(base, ...rows.map(x=>x.r.total), 1);
+    $("bars").innerHTML = sorted.map((x,k)=>`<div class="bar${k===0?" win":""}"><span class="name">${esc(x.o.name)}</span><div class="track"><div class="fill" style="width:${(x.r.total/max*100).toFixed(1)}%"></div></div><span class="val">${usd(x.r.total)}</span></div>`).join("")
+      + `<div class="bar base"><span class="name">Current rate × 12</span><div class="track"><div class="fill" style="width:${(base/max*100).toFixed(1)}%"></div></div><span class="val">${usd(base)}</span></div>`;
+
+    const line = (label, f, cls) => `<tr${cls?` class="${cls}"`:""}><td>${label}</td>${rows.map(x=>`<td>${f(x.r)}</td>`).join("")}</tr>`;
+    const diff = v => `<span class="${v>0?"pos":v<0?"neg":""}">${v>0?"+":""}${usd(v)}</span>`;
+    $("table").innerHTML = `<thead><tr><th>Line item</th>${rows.map(x=>`<th>${esc(x.o.name)}</th>`).join("")}</tr></thead><tbody>`
+      + line("Monthly cost (rent + utilities + fees)", r=>usd(r.monthly))
+      + line("Gross lease cost", r=>usd(r.gross))
+      + line("Free rent", r=>r.free? usd(r.free) : "—")
+      + line("Overlap days", r=>r.overlap||"—")
+      + line("Prorated overlap rent", r=>r.prorate? usd(r.prorate,2) : "—")
+      + line("Gap days cost", r=>r.gapCost? usd(r.gapCost,2) : (r.gap? r.gap+" days" : "—"))
+      + line("Moving", r=>r.moving? usd(r.moving) : "—")
+      + line("Application fee", r=>r.app? usd(r.app) : "—")
+      + line("Other one-time", r=>r.other? usd(r.other) : "—")
+      + line("Total cost", r=>usd(r.total,2), "tot")
+      + line("Effective per month", r=>usd(r.eff,2))
+      + line("Monthly increase vs current", r=>diff(r.monthly-(n(state.current.base)+n(state.current.util))))
+      + line("Total vs current rate × 12", r=>diff(r.total-base))
+      + `</tbody>`;
+    save();
+  }
+
+  function renderCurrent(){
+    $("c-base").value = state.current.base; $("c-util").value = state.current.util; $("c-end").value = state.current.end;
+  }
+
+  ["base","util","end"].forEach(k=>$("c-"+k).addEventListener("input", e=>{ state.current[k] = e.target.value; renderResults(); }));
+
+  $("options").addEventListener("input", e=>{
+    const t = e.target, i = t.dataset.i, k = t.dataset.k; if(i===undefined) return;
+    state.options[i][k] = t.value;
+    if(k==="offer"){ renderOptions(); }
+    renderResults();
+  });
+  $("options").addEventListener("click", e=>{
+    const d = e.target.closest("[data-del]"); if(!d) return;
+    state.options.splice(+d.dataset.del,1); renderOptions(); renderResults();
+  });
+  $("add").addEventListener("click", ()=>{
+    if(state.options.length>=6) return;
+    state.options.push({name:"New option", base:1500, util:200, fees:0, term:12, offer:"0", custom:0, start:state.current.end||"", override:"", gapDay:0, moving:500, app:0, other:0});
+    renderOptions(); renderResults();
+    const last = document.getElementById("o"+(state.options.length-1)+"-name"); if(last){ last.focus(); last.select(); }
+  });
+  $("reset").addEventListener("click", ()=>{ state = example(); renderCurrent(); renderOptions(); renderResults(); });
+
+  renderCurrent(); renderOptions(); renderResults();
+})();
+</script>
+</body>
+</html>
